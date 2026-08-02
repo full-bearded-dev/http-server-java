@@ -9,8 +9,6 @@ import request.HttpRequestParser;
 
 public class TcpServer {
 
-    private final HttpRequestParser httpRequestParser;
-
     public TcpServer(final HttpRequestParser httpRequestParser) throws IOException {
 
         try (ServerSocket serverSocket = new ServerSocket(4221)) {
