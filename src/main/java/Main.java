@@ -20,7 +20,7 @@ public class Main {
 
             final Socket accept = serverSocket.accept();// Wait for connection from client.
 
-            accept.getOutputStream().write("HTTP/1.1 200 OK\\r\\n\\r\\n".getBytes());
+            accept.getOutputStream().write("HTTP/1.1 200 OK\r\n\r\n".getBytes());
 
             System.out.println("accepted new connection");
         } catch (IOException e) {
