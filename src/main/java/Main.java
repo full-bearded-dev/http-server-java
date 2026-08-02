@@ -4,6 +4,8 @@ import java.io.InputStreamReader;
 
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class Main {
 
@@ -24,12 +26,21 @@ public class Main {
             final var in = new BufferedReader(new InputStreamReader(accept.getInputStream()));
 
             final String requestLine = in.readLine();
-            final String[] requestLineAsStringArray = requestLine.split("\\s+ ");
+            final String[] requestLineAsStringArray = requestLine.split("\\s+");
             final String requestTarget = requestLineAsStringArray[1];
+
+            final var pattern = Pattern.compile("^/echo/(.+)$");
+            final var matcher = pattern.matcher(requestTarget);
 
             if ("/".equals(requestTarget)) {
                 accept.getOutputStream().write("HTTP/1.1 200 OK\r\n\r\n".getBytes());
-            } else {
+            } else if(matcher.matches()) {
+
+                final var str = matcher.group(1);
+                final var response = String.format("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: %d\r\n\r\n%s", str.length(), str);
+                accept.getOutputStream().write(response.getBytes());
+            }
+            else {
                 accept.getOutputStream().write("HTTP/1.1 404 Not Found\r\n\r\n".getBytes());
             }
             System.out.println("accepted new connection");
