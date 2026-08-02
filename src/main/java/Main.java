@@ -24,7 +24,7 @@ public class Main {
             final var in = new BufferedReader(new InputStreamReader(accept.getInputStream()));
 
             final String requestLine = in.readLine();
-            final String[] requestLineAsStringArray = requestLine.split(" ");
+            final String[] requestLineAsStringArray = requestLine.split("\\s+ ");
             final String requestTarget = requestLineAsStringArray[1];
 
             if ("/".equals(requestTarget)) {
