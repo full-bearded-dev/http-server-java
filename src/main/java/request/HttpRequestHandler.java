@@ -12,6 +12,8 @@ public class HttpRequestHandler {
     private static final String USER_AGENT_PATH = "/user-agent";
     private static final String USER_AGENT_HEADER = "user-agent";
     private static final String SLASH = "/";
+    private static final String GET_METHOD = "GET";
+    private static final String POST_METHOD = "POST";
 
     private final HttpResponseHandler httpResponseHandler;
     private final FileHandler fileHandler;
@@ -59,11 +61,29 @@ public class HttpRequestHandler {
 
     private String handleFile(final HttpRequest httpRequest) {
 
+        if(httpRequest.method().equals(GET_METHOD)){
+            return handleFileGet(httpRequest);
+        }
+        if(httpRequest.method().equals(POST_METHOD)){
+            return handleFilePost(httpRequest);
+        }
+        return httpResponseHandler.methodNotAllowedResponse(GET_METHOD, POST_METHOD);
+    }
+
+    private String handleFileGet(final HttpRequest httpRequest) {
+
         final var filename = httpRequest.target().substring(FILES_PATH.length());
         final Optional<String> fileContents = fileHandler.getFileContentsIfExists(filename);
         if (fileContents.isEmpty()) {
             return httpResponseHandler.notFoundResponse();
         }
         return httpResponseHandler.okOctetStreamResponse(fileContents.get());
+    }
+
+    private String handleFilePost(final HttpRequest httpRequest) {
+
+        final var filename = httpRequest.target().substring(FILES_PATH.length());
+        fileHandler.createFile(filename, httpRequest.body());
+        return httpResponseHandler.createdResponse();
     }
 }
