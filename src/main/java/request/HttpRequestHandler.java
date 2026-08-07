@@ -58,11 +58,13 @@ public class HttpRequestHandler {
         if (acceptEncodingHeader != null && !acceptEncodingHeader.isEmpty()) {
             final var acceptedEncodedValues = acceptEncodingHeader.split(", ");
             if (Arrays.stream(acceptedEncodedValues).anyMatch(GZIP::equalsIgnoreCase)) {
+                final byte[] gzipContent = gzipHandler.gzip(str);
                 return HttpResponse.builder()
                                    .ok()
                                    .contentType(TEXT_PLAIN)
                                    .contentEncoding(GZIP)
-                                   .content(gzipHandler.gzip(str))
+                                   .contentLength(gzipContent.length)
+                                   .content(gzipContent)
                                    .build();
             }
         }
