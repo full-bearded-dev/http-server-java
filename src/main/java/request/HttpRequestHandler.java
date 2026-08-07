@@ -50,13 +50,16 @@ public class HttpRequestHandler {
 
         final var str = httpRequest.target().substring(ECHO_PATH.length());
         final var acceptEncodingHeader = httpRequest.headers().get(ACCEPT_ENCODING_HEADER);
-        final var acceptedEncodedValues = acceptEncodingHeader.split(", ");
-        if (Arrays.stream(acceptedEncodedValues).anyMatch(GZIP::equalsIgnoreCase)) {
-            return HttpResponse.builder()
-                               .ok()
-                               .contentType(TEXT_PLAIN)
-                               .contentEncoding(GZIP)
-                               .build();
+
+        if(acceptEncodingHeader != null && !acceptEncodingHeader.isEmpty()) {
+            final var acceptedEncodedValues = acceptEncodingHeader.split(", ");
+            if (Arrays.stream(acceptedEncodedValues).anyMatch(GZIP::equalsIgnoreCase)) {
+                return HttpResponse.builder()
+                                   .ok()
+                                   .contentType(TEXT_PLAIN)
+                                   .contentEncoding(GZIP)
+                                   .build();
+            }
         }
         return HttpResponse.builder()
                            .ok()
