@@ -1,9 +1,17 @@
 package response;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 public record HttpResponse(String statusLine, Map<String, String> headers, byte[] content) {
+
+    public HttpResponse {
+
+        headers = Map.copyOf(headers);
+        content = content == null ? null : content.clone();
+    }
 
     public static final String TEXT_PLAIN = "text/plain";
     public static final String APPLICATION_OCTET_STREAM = "application/octet-stream";
@@ -16,13 +24,27 @@ public record HttpResponse(String statusLine, Map<String, String> headers, byte[
         return new HttpResponseBuilder();
     }
 
+    public HttpResponseBuilder toBuilder() {
+
+        return new HttpResponseBuilder(this);
+    }
+
     public static class HttpResponseBuilder {
 
         private String statusLine;
-        private final Map<String, String> headers = new HashMap<>();
+        private final Map<String, String> headers = new LinkedHashMap<>();
         private byte[] content;
 
         HttpResponseBuilder() {}
+
+        private HttpResponseBuilder(HttpResponse response) {
+
+            this.statusLine = response.statusLine();
+            this.headers.putAll(response.headers());
+            this.content = response.content() == null
+                    ? null
+                    : response.content().clone();
+        }
 
         public HttpResponseBuilder ok() {
 
@@ -56,22 +78,33 @@ public record HttpResponse(String statusLine, Map<String, String> headers, byte[
             return this;
         }
 
+        public HttpResponseBuilder header(String name, String value) {
+
+            this.headers.put(
+                    name.toLowerCase(Locale.ROOT),
+                    name + ": " + value + CRLF
+            );
+            return this;
+        }
+
         public HttpResponseBuilder contentType(final String contentType) {
 
-            this.headers.put("contentType", "Content-Type: " + contentType + CRLF);
-            return this;
+            return header("Content-Type", contentType);
         }
 
         public HttpResponseBuilder contentLength(final int contentLength) {
 
-            this.headers.put("contentLength", "Content-Length: " + contentLength + CRLF);
-            return this;
+            return header("Content-Length", String.valueOf(contentLength));
         }
 
         public HttpResponseBuilder contentEncoding(final String contentEncoding) {
 
-            this.headers.put("contentEncoding", "Content-Encoding: " + contentEncoding + CRLF);
-            return this;
+            return header("Content-Encoding", contentEncoding);
+        }
+
+        public HttpResponseBuilder close() {
+
+            return header("Connection", "close");
         }
 
         public HttpResponseBuilder content(final byte[] content) {
@@ -82,6 +115,9 @@ public record HttpResponse(String statusLine, Map<String, String> headers, byte[
 
         public HttpResponse build() {
 
+            if (statusLine == null) {
+                throw new IllegalStateException("HTTP status line is required");
+            }
             return new HttpResponse(this.statusLine, this.headers, this.content);
         }
     }

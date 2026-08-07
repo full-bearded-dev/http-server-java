@@ -1,12 +1,14 @@
 package server;
 
 import java.io.IOException;
+import java.io.OutputStream;
 
 import java.net.Socket;
 
 import request.HttpRequest;
 import request.HttpRequestHandler;
 import request.HttpRequestParser;
+import response.HttpResponse;
 
 public class TcpServerThread implements Runnable {
 
@@ -35,15 +37,14 @@ public class TcpServerThread implements Runnable {
                 if (httpRequest == null) {
                     break;
                 }
+
                 final var httpResponse = httpRequestHandler.handle(httpRequest);
-                output.write(httpResponse.headerBytes());
-                if (httpResponse.content() != null) {
-                    output.write(httpResponse.content());
-                }
-                output.flush();
                 if (shouldCloseConnection(httpRequest)) {
+                    final var closeHttpResponse = httpResponse.toBuilder().close().build();
+                    write(output, closeHttpResponse);
                     break;
                 }
+                write(output, httpResponse);
             }
         } catch (IOException e) {
             System.out.println("IOException: " + e.getMessage());
@@ -53,5 +54,14 @@ public class TcpServerThread implements Runnable {
     private boolean shouldCloseConnection(final HttpRequest request) {
 
         return CLOSE.equalsIgnoreCase(request.headers().get(CONNECTION_HEADER));
+    }
+
+    private void write(final OutputStream output, final HttpResponse httpResponse) throws IOException {
+
+        output.write(httpResponse.headerBytes());
+        if (httpResponse.content() != null) {
+            output.write(httpResponse.content());
+        }
+        output.flush();
     }
 }
