@@ -1,7 +1,6 @@
 import file.FileHandler;
 import request.HttpRequestHandler;
 import request.HttpRequestParser;
-import response.HttpResponseHandler;
 import server.TcpServer;
 
 private static final String DIRECTORY_FLAG = "--directory";
@@ -14,7 +13,7 @@ void main(final String[] args) {
     System.out.println("Root directory: " + rootDirectory);
 
     final var httpRequestParser = new HttpRequestParser();
-    final var httpRequestHandler = new HttpRequestHandler(new HttpResponseHandler(), new FileHandler(rootDirectory));
+    final var httpRequestHandler = new HttpRequestHandler(new FileHandler(rootDirectory));
     try {
         new TcpServer(httpRequestParser, httpRequestHandler);
     } catch (IOException e) {

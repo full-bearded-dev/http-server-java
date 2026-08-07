@@ -1,9 +1,11 @@
 package request;
 
-import java.util.Optional;
+import static response.HttpResponse.APPLICATION_OCTET_STREAM;
+import static response.HttpResponse.GZIP;
+import static response.HttpResponse.TEXT_PLAIN;
 
 import file.FileHandler;
-import response.HttpResponseHandler;
+import response.HttpResponse;
 
 public class HttpRequestHandler {
 
@@ -11,25 +13,24 @@ public class HttpRequestHandler {
     private static final String FILES_PATH = "/files/";
     private static final String USER_AGENT_PATH = "/user-agent";
     private static final String USER_AGENT_HEADER = "user-agent";
+    private static final String ACCEPT_ENCODING_HEADER = "accept-encoding";
     private static final String SLASH = "/";
     private static final String GET_METHOD = "GET";
     private static final String POST_METHOD = "POST";
 
-    private final HttpResponseHandler httpResponseHandler;
     private final FileHandler fileHandler;
 
-    public HttpRequestHandler(final HttpResponseHandler httpResponseHandler,
-                              final FileHandler fileHandler) {
-        this.httpResponseHandler = httpResponseHandler;
+    public HttpRequestHandler(final FileHandler fileHandler) {
+
         this.fileHandler = fileHandler;
     }
 
-    public String handle(final HttpRequest httpRequest) {
+    public HttpResponse handle(final HttpRequest httpRequest) {
 
         final var target = httpRequest.target();
 
         if (SLASH.equals(target)) {
-            return httpResponseHandler.okResponse();
+            return HttpResponse.builder().ok().build();
         }
         if (target.startsWith(ECHO_PATH)) {
             return handleEcho(httpRequest);
@@ -40,50 +41,74 @@ public class HttpRequestHandler {
         if (target.startsWith(FILES_PATH)) {
             return handleFile(httpRequest);
         }
-        return httpResponseHandler.notFoundResponse();
+        return HttpResponse.builder().notFound().build();
     }
 
-    private String handleEcho(final HttpRequest httpRequest) {
+    private HttpResponse handleEcho(final HttpRequest httpRequest) {
 
         final var str = httpRequest.target().substring(ECHO_PATH.length());
-        return httpResponseHandler.okPlainTextResponse(str);
+        final var acceptEncodingHeader = httpRequest.headers().get(ACCEPT_ENCODING_HEADER);
+        if (GZIP.equalsIgnoreCase(acceptEncodingHeader)) {
+            return HttpResponse.builder()
+                               .ok()
+                               .contentType(TEXT_PLAIN)
+                               .contentEncoding(GZIP)
+                               .build();
+        }
+        return HttpResponse.builder()
+                           .ok()
+                           .contentType(TEXT_PLAIN)
+                           .contentLength(str)
+                           .content(str)
+                           .build();
     }
 
-    private String handleUserAgent(final HttpRequest httpRequest) {
+    private HttpResponse handleUserAgent(final HttpRequest httpRequest) {
 
         final var userAgentHeader = httpRequest.headers().get(USER_AGENT_HEADER);
         if (userAgentHeader != null && !userAgentHeader.isEmpty()) {
-
-            return httpResponseHandler.okPlainTextResponse(userAgentHeader);
+            return HttpResponse.builder()
+                               .ok()
+                               .contentType(TEXT_PLAIN)
+                               .contentLength(userAgentHeader)
+                               .content(userAgentHeader)
+                               .build();
         }
-        return httpResponseHandler.badRequestResponse();
+        return HttpResponse.builder().badRequest().build();
     }
 
-    private String handleFile(final HttpRequest httpRequest) {
+    private HttpResponse handleFile(final HttpRequest httpRequest) {
 
-        if(httpRequest.method().equals(GET_METHOD)){
+        if (httpRequest.method().equals(GET_METHOD)) {
             return handleFileGet(httpRequest);
         }
-        if(httpRequest.method().equals(POST_METHOD)){
+        if (httpRequest.method().equals(POST_METHOD)) {
             return handleFilePost(httpRequest);
         }
-        return httpResponseHandler.methodNotAllowedResponse(GET_METHOD, POST_METHOD);
+        return HttpResponse.builder()
+                           .methodNotAllowed(GET_METHOD, POST_METHOD)
+                           .build();
     }
 
-    private String handleFileGet(final HttpRequest httpRequest) {
+    private HttpResponse handleFileGet(final HttpRequest httpRequest) {
 
         final var filename = httpRequest.target().substring(FILES_PATH.length());
-        final Optional<String> fileContents = fileHandler.getFileContentsIfExists(filename);
+        final var fileContents = fileHandler.getFileContentsIfExists(filename);
         if (fileContents.isEmpty()) {
-            return httpResponseHandler.notFoundResponse();
+            return HttpResponse.builder().notFound().build();
         }
-        return httpResponseHandler.okOctetStreamResponse(fileContents.get());
+        return HttpResponse.builder()
+                           .ok()
+                           .contentType(APPLICATION_OCTET_STREAM)
+                           .contentLength(fileContents.get())
+                           .content(fileContents.get())
+                           .build();
     }
 
-    private String handleFilePost(final HttpRequest httpRequest) {
+    private HttpResponse handleFilePost(final HttpRequest httpRequest) {
 
         final var filename = httpRequest.target().substring(FILES_PATH.length());
         fileHandler.createFile(filename, httpRequest.body());
-        return httpResponseHandler.createdResponse();
+        return HttpResponse.builder().created().build();
     }
 }

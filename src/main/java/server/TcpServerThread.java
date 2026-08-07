@@ -28,8 +28,8 @@ public class TcpServerThread implements Runnable {
         try {
             System.out.println("Accepted new connection");
             final var httpRequest = httpRequestParser.readRequest(socket.getInputStream());
-            final var output = httpRequestHandler.handle(httpRequest);
-            socket.getOutputStream().write(output.getBytes());
+            final var httpResponse = httpRequestHandler.handle(httpRequest);
+            socket.getOutputStream().write(httpResponse.toBytes());
         } catch (IOException e) {
             System.out.println("IOException: " + e.getMessage());
         }
