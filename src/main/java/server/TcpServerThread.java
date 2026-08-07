@@ -4,11 +4,14 @@ import java.io.IOException;
 
 import java.net.Socket;
 
+import request.HttpRequest;
 import request.HttpRequestHandler;
 import request.HttpRequestParser;
 
 public class TcpServerThread implements Runnable {
 
+    private static final String CONNECTION_HEADER = "Connection";
+    private static final String CLOSE = "close";
     private final Socket socket;
     private final HttpRequestParser httpRequestParser;
     private final HttpRequestHandler httpRequestHandler;
@@ -25,16 +28,30 @@ public class TcpServerThread implements Runnable {
     @Override
     public void run() {
 
-        try {
-            System.out.println("Accepted new connection");
-            final var httpRequest = httpRequestParser.readRequest(socket.getInputStream());
-            final var httpResponse = httpRequestHandler.handle(httpRequest);
-            socket.getOutputStream().write(httpResponse.headerBytes());
-            if (httpResponse.content() != null) {
-                socket.getOutputStream().write(httpResponse.content());
+        System.out.println("Accepted new connection");
+        try (socket; var input = socket.getInputStream(); var output = socket.getOutputStream()) {
+            while (true) {
+                final var httpRequest = httpRequestParser.readRequest(input);
+                if (httpRequest == null) {
+                    break;
+                }
+                final var httpResponse = httpRequestHandler.handle(httpRequest);
+                output.write(httpResponse.headerBytes());
+                if (httpResponse.content() != null) {
+                    output.write(httpResponse.content());
+                }
+                output.flush();
+                if (shouldCloseConnection(httpRequest)) {
+                    break;
+                }
             }
         } catch (IOException e) {
             System.out.println("IOException: " + e.getMessage());
         }
+    }
+
+    private boolean shouldCloseConnection(final HttpRequest request) {
+
+        return CLOSE.equalsIgnoreCase(request.headers().get(CONNECTION_HEADER));
     }
 }
