@@ -37,7 +37,7 @@ public class HttpRequestHandler {
         final var target = httpRequest.target();
 
         if (SLASH.equals(target)) {
-            return HttpResponse.builder().ok().build();
+            return HttpResponse.builder().ok().contentLength(0).build();
         }
         if (target.startsWith(ECHO_PATH)) {
             return handleEcho(httpRequest);
