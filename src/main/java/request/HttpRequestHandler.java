@@ -4,6 +4,8 @@ import static response.HttpResponse.APPLICATION_OCTET_STREAM;
 import static response.HttpResponse.GZIP;
 import static response.HttpResponse.TEXT_PLAIN;
 
+import java.util.Arrays;
+
 import file.FileHandler;
 import response.HttpResponse;
 
@@ -48,7 +50,8 @@ public class HttpRequestHandler {
 
         final var str = httpRequest.target().substring(ECHO_PATH.length());
         final var acceptEncodingHeader = httpRequest.headers().get(ACCEPT_ENCODING_HEADER);
-        if (GZIP.equalsIgnoreCase(acceptEncodingHeader)) {
+        final var acceptedEncodedValues = acceptEncodingHeader.split(", ");
+        if (Arrays.stream(acceptedEncodedValues).anyMatch(GZIP::equalsIgnoreCase)) {
             return HttpResponse.builder()
                                .ok()
                                .contentType(TEXT_PLAIN)
