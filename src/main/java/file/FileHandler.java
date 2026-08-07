@@ -15,14 +15,14 @@ public class FileHandler {
         this.directoryName = directoryName;
     }
 
-    public Optional<String> getFileContentsIfExists(final String filename) {
+    public Optional<byte[]> getFileContentsIfExists(final String filename) {
 
         final var pathToFile = Paths.get(directoryName, filename);
         try {
             if (Files.notExists(pathToFile)) {
                 return Optional.empty();
             }
-            return Optional.of(Files.readAllLines(pathToFile).getFirst());
+            return Optional.of(Files.readAllBytes(pathToFile));
         } catch (IOException e) {
             System.out.println("Error reading file: " + pathToFile);
             throw new RuntimeException(e);

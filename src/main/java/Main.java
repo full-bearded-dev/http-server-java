@@ -1,4 +1,5 @@
 import file.FileHandler;
+import file.GzipHandler;
 import request.HttpRequestHandler;
 import request.HttpRequestParser;
 import server.TcpServer;
@@ -13,7 +14,7 @@ void main(final String[] args) {
     System.out.println("Root directory: " + rootDirectory);
 
     final var httpRequestParser = new HttpRequestParser();
-    final var httpRequestHandler = new HttpRequestHandler(new FileHandler(rootDirectory));
+    final var httpRequestHandler = new HttpRequestHandler(new FileHandler(rootDirectory), new GzipHandler());
     try {
         new TcpServer(httpRequestParser, httpRequestHandler);
     } catch (IOException e) {

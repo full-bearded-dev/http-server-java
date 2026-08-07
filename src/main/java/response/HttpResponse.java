@@ -1,10 +1,9 @@
 package response;
 
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
-public record HttpResponse(String statusLine, Map<String, String> headers, String content) {
+public record HttpResponse(String statusLine, Map<String, String> headers, byte[] content) {
 
     public static final String TEXT_PLAIN = "text/plain";
     public static final String APPLICATION_OCTET_STREAM = "application/octet-stream";
@@ -21,7 +20,7 @@ public record HttpResponse(String statusLine, Map<String, String> headers, Strin
 
         private String statusLine;
         private final Map<String, String> headers = new HashMap<>();
-        private String content;
+        private byte[] content;
 
         HttpResponseBuilder() {}
 
@@ -63,9 +62,9 @@ public record HttpResponse(String statusLine, Map<String, String> headers, Strin
             return this;
         }
 
-        public HttpResponseBuilder contentLength(final String content) {
+        public HttpResponseBuilder contentLength(final int contentLength) {
 
-            this.headers.put("contentLength", "Content-Length: " + content.length() + CRLF);
+            this.headers.put("contentLength", "Content-Length: " + contentLength + CRLF);
             return this;
         }
 
@@ -75,7 +74,7 @@ public record HttpResponse(String statusLine, Map<String, String> headers, Strin
             return this;
         }
 
-        public HttpResponseBuilder content(final String content) {
+        public HttpResponseBuilder content(final byte[] content) {
 
             this.content = content;
             return this;
@@ -87,17 +86,12 @@ public record HttpResponse(String statusLine, Map<String, String> headers, Strin
         }
     }
 
-    public String toString() {
+    public byte[] headerBytes() {
 
         final var sb = new StringBuilder();
         sb.append(statusLine);
         headers.values().forEach(sb::append);
-        sb.append(CRLF).append(content);
-        return sb.toString();
-    }
-
-    public byte[] toBytes() {
-
-        return toString().getBytes();
+        sb.append(CRLF);
+        return sb.toString().getBytes();
     }
 }

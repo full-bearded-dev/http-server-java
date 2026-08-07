@@ -4,9 +4,12 @@ import static response.HttpResponse.APPLICATION_OCTET_STREAM;
 import static response.HttpResponse.GZIP;
 import static response.HttpResponse.TEXT_PLAIN;
 
+import java.io.IOException;
+
 import java.util.Arrays;
 
 import file.FileHandler;
+import file.GzipHandler;
 import response.HttpResponse;
 
 public class HttpRequestHandler {
@@ -21,13 +24,15 @@ public class HttpRequestHandler {
     private static final String POST_METHOD = "POST";
 
     private final FileHandler fileHandler;
+    private final GzipHandler gzipHandler;
 
-    public HttpRequestHandler(final FileHandler fileHandler) {
+    public HttpRequestHandler(final FileHandler fileHandler, final GzipHandler gzipHandler) {
 
         this.fileHandler = fileHandler;
+        this.gzipHandler = gzipHandler;
     }
 
-    public HttpResponse handle(final HttpRequest httpRequest) {
+    public HttpResponse handle(final HttpRequest httpRequest) throws IOException {
 
         final var target = httpRequest.target();
 
@@ -46,26 +51,26 @@ public class HttpRequestHandler {
         return HttpResponse.builder().notFound().build();
     }
 
-    private HttpResponse handleEcho(final HttpRequest httpRequest) {
+    private HttpResponse handleEcho(final HttpRequest httpRequest) throws IOException {
 
         final var str = httpRequest.target().substring(ECHO_PATH.length());
         final var acceptEncodingHeader = httpRequest.headers().get(ACCEPT_ENCODING_HEADER);
-
-        if(acceptEncodingHeader != null && !acceptEncodingHeader.isEmpty()) {
+        if (acceptEncodingHeader != null && !acceptEncodingHeader.isEmpty()) {
             final var acceptedEncodedValues = acceptEncodingHeader.split(", ");
             if (Arrays.stream(acceptedEncodedValues).anyMatch(GZIP::equalsIgnoreCase)) {
                 return HttpResponse.builder()
                                    .ok()
                                    .contentType(TEXT_PLAIN)
                                    .contentEncoding(GZIP)
+                                   .content(gzipHandler.gzip(str))
                                    .build();
             }
         }
         return HttpResponse.builder()
                            .ok()
                            .contentType(TEXT_PLAIN)
-                           .contentLength(str)
-                           .content(str)
+                           .contentLength(str.length())
+                           .content(str.getBytes())
                            .build();
     }
 
@@ -76,8 +81,8 @@ public class HttpRequestHandler {
             return HttpResponse.builder()
                                .ok()
                                .contentType(TEXT_PLAIN)
-                               .contentLength(userAgentHeader)
-                               .content(userAgentHeader)
+                               .contentLength(userAgentHeader.length())
+                               .content(userAgentHeader.getBytes())
                                .build();
         }
         return HttpResponse.builder().badRequest().build();
@@ -106,7 +111,7 @@ public class HttpRequestHandler {
         return HttpResponse.builder()
                            .ok()
                            .contentType(APPLICATION_OCTET_STREAM)
-                           .contentLength(fileContents.get())
+                           .contentLength(fileContents.get().length)
                            .content(fileContents.get())
                            .build();
     }
