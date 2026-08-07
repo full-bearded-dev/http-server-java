@@ -12,7 +12,7 @@ import response.HttpResponse;
 
 public class TcpServerThread implements Runnable {
 
-    private static final String CONNECTION_HEADER = "Connection";
+    private static final String CONNECTION_HEADER = "connection";
     private static final String CLOSE = "close";
     private final Socket socket;
     private final HttpRequestParser httpRequestParser;
